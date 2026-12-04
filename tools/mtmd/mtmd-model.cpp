@@ -8,6 +8,8 @@
 #include "ggml-backend.h"
 #include "gguf.h"
 
+#include "llama-ollama-compat.h"
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -64,6 +66,11 @@ struct mtmd_model_loader {
         }
 
         ctx_meta.reset(meta);
+
+        // If this is an Ollama-format monolithic GGUF (text + embedded
+        // vision), translate its metadata and tensor names into the
+        // upstream mmproj shape so the rest of this loader runs unchanged.
+        llama_ollama_compat::translate_clip_metadata(ctx_gguf.get(), meta);
 
         const int n_tensors = gguf_get_n_tensors(ctx_gguf.get());
 
@@ -4452,6 +4459,7 @@ struct mtmd_model_loader {
                     auto it_off = tensor_offset.find(t->name);
                     GGML_ASSERT(it_off != tensor_offset.end() && "no offset for tensor");
                     const size_t offset = it_off->second;
+                    if (llama_ollama_compat::maybe_load_tensor(cur, fname.c_str(), offset, buft)) continue;
                     fin.seekg(offset, std::ios::beg);
                     if (!fin) {
                         throw std::runtime_error(mtmd_format("%s: failed to seek for tensor %s\n", __func__, t->name));
@@ -5193,6 +5201,15 @@ size_t mtmd_model::cbx_read_tensor(const char * name, float * out, size_t n_max)
 }
 
 int mtmd_model::n_mmproj_embd() const {
+    const auto projector_type = PROJECTOR_TYPE_NAMES.find(proj_type);
+    if (projector_type != PROJECTOR_TYPE_NAMES.end()) {
+        if (int n = llama_ollama_compat::maybe_clip_mmproj_embd(
+                projector_type->second.c_str(),
+                hparams.projection_dim); n > 0) {
+            return n;
+        }
+    }
+
     switch (proj_type) {
         case PROJECTOR_TYPE_LDP:
             return mm_model_block_1_block_2_1_b->ne[0];

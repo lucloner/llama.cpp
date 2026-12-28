@@ -1636,6 +1636,7 @@ bool llm_arch_supports_sm_tensor(const llm_arch & arch) {
         case LLM_ARCH_OLMOE:
         case LLM_ARCH_DEEPSEEK2:
         case LLM_ARCH_DEEPSEEK32:
+        case LLM_ARCH_DFLASH:
         case LLM_ARCH_HY_V4:
         case LLM_ARCH_HY_V4_FLASH:
         case LLM_ARCH_DOTS3NOTE:
@@ -1663,6 +1664,8 @@ bool llm_arch_supports_sm_tensor(const llm_arch & arch) {
         case LLM_ARCH_RAON1_MINI:
         case LLM_ARCH_QWEN3TTS:
         case LLM_ARCH_LIMITE:
+        case LLM_ARCH_MUSE_GLIMMER:
+        case LLM_ARCH_MUSE_SPARK:
             return false;
         default:
             return true;
